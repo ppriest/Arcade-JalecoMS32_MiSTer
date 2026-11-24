@@ -141,6 +141,8 @@ Revision `MS32F1`:
 Initial release. Much untested.
 
 * World PK Soccer V2 has an issue with the kick/ball interface and errors in-game
+* The games' Flip Screen DIP is not implemented and is commented out of the `.mra` files. Flip 180
+  in the OSD turns the HDMI output only
 * Now and then the core leaves the MiSTer in a state where a reboot is required
 * F-1 Super Battle:
   * The link board (several cabinets racing each other) is not emulated

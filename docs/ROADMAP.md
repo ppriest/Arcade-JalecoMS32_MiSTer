@@ -1081,6 +1081,6 @@ aside), and the YMF271 with its sample ROM in SDRAM. What follows:
    MAME's) were both right. RAM blocks are at 553 of 553.
 3. **The games' Flip Screen DIP** (sysctrl control bit 1). MAME flips the tilemaps and not the
    sprites, so its behaviour would draw a broken picture; decide what to follow and record it in
-   `docs/MAME_KLUDGES.md` (Phase 4).
+   `docs/MAME_KLUDGES.md` (Phase 4). Until then `build_mra.py` comments the DIP out.
 4. The sprite frame buffer's sprite-word writes stay single-beat; if the board's counters show
    `wr_stall_cycles` growing, row bursts are the next transport change.

@@ -12,7 +12,8 @@ Ported from the Seta core's scripts/deploy.py (itself from Psikyo's). Capture
 blobs (scripts/build_capture_blob.py) go to REMOTE_CAPTURES for the OSD's
 "Load capture" file browser.
 
-Connection settings come from ./mister.env (gitignored):
+Connection settings come from the per-machine ~/.mister-core.env (see
+coretools.machine_env_path), overridden by ./mister.env (gitignored):
 
     MISTER_HOST=...
     MISTER_USER=...
@@ -44,6 +45,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import coretools
+
 REPO = Path(__file__).resolve().parent.parent
 REMOTE_CORES = "/media/fat/_Arcade/cores"
 # The .mra files live in their own folder, clones in _alternatives beneath it.
@@ -57,20 +60,7 @@ HELD_BACK_SETS = ()
 
 
 def load_env(path):
-    env = {}
-    if not path.exists():
-        sys.exit(f"{path.name} not found. Create it with MISTER_HOST, "
-                 f"MISTER_USER and MISTER_PASSWORD (it is gitignored).")
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        env[k.strip()] = v.strip()
-    for k in ("MISTER_HOST", "MISTER_USER", "MISTER_PASSWORD"):
-        if not env.get(k):
-            sys.exit(f"{path.name} does not set {k}")
-    return env
+    return coretools.load_env(path=path, require=("MISTER_HOST", "MISTER_USER", "MISTER_PASSWORD"))
 
 
 def find_putty(name):

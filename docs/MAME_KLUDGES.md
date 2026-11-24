@@ -39,7 +39,7 @@ MAME PR 16243 at `2467918640b`.
 | Background colour: pen 0 "correct for gametngk, but wrong for f1superb" | ms32.cpp 128-129, ms32_v.cpp 366-368 | copies (pen 0; f1superb is out of scope) |
 | ROZ wrapping: wraps when `0x40` is 0 or `0x50` is not, from a per-game register survey and PCB recordings of bbbxing and desertwr | PR ms32_v.cpp 367-393 | copies (`ms32_roz` `wrap`; outside the 2048x2048 map is transparent) |
 | ROZ0, the second rotate plane at `0xfe400000`: not implemented | ms32.cpp 645-646 | copies (not implemented); whether any in-scope game writes it is unchecked |
-| Flip screen: MAME flips the four tilemaps, "TODO: sprite device" | ms32_v.cpp 698-705 | differs: the games' Flip Screen DIP does nothing yet; Flip 180 in the OSD rotates the whole picture. Decision pending (ROADMAP) |
+| Flip screen: MAME flips the four tilemaps, "TODO: sprite device" | ms32_v.cpp 698-705 | differs: the games' Flip Screen DIP is not implemented and is commented out of the .mra files; Flip 180 in the OSD rotates the whole picture. Decision pending (ROADMAP) |
 | "sprite control 0x10 also uses bits 0-11 for sprite start address?" | ms32_v.cpp 175 | copies (only bit 15, list direction, is used) |
 | Sprites with zoom 0 in either axis are not drawn | ms32_v.cpp 198 | copies. It avoids an endless loop in MAME's loop; the chip's behaviour is unknown |
 | Zoomed source pixels past the 256x256 page are skipped, not wrapped | ms32_sprite.cpp draw_sprite_zoom_core | copies |

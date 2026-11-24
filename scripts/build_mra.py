@@ -247,11 +247,19 @@ def switches_xml(game):
                 ids.append(settings.get(value, "-"))
             if any("," in i for i in ids):
                 sys.exit(f"{game}: dip {name!r} has a comma in a label")
+            mame_name = name
             name, ids = osd_fit(game, name, ids)
             line = f'<dip name="{esc(name)}" bits="{",".join(map(str, pos))}" ids="{esc(",".join(ids))}"/>'
             # a switch MAME does not know stays in the file, commented out, for
             # anyone who finds out what it does
-            dips.append(f"    <!-- MAME: unknown. {line} -->" if name == "Unknown" else f"    {line}")
+            if mame_name == "Unknown":
+                dips.append(f"    <!-- MAME: unknown. {line} -->")
+            elif mame_name == "Flip Screen":
+                # the board flip (sysctrl control bit 1) is not implemented;
+                # OSD Flip 180 rotates the HDMI output only
+                dips.append(f"    <!-- not implemented. {line} -->")
+            else:
+                dips.append(f"    {line}")
     dflt_bytes = ",".join(f"{(default >> (8 * i)) & 0xFF:02X}" for i in range(4))
     return [f'  <switches default="{dflt_bytes}" base="0">'] + dips + ["  </switches>"]
 
@@ -304,8 +312,12 @@ def buttons_xml(game):
         sys.exit(f"{game}: BUTTONS has {len(names)} names; the core has 5 buttons")
     if any("," in n or not n.strip() for n in names):
         sys.exit(f"{game}: a BUTTONS name is empty or has a comma, which splits the list")
+    # Main_MiSTer (joymapping.cpp map_joystick) takes default entries only for
+    # names other than "-", so the list skips the unused button slots.
     names = list(names) + ["-"] * (5 - len(names)) + BUTTONS_TAIL
-    return [f'  <buttons names="{esc(",".join(names))}" default="{BUTTONS_DEFAULT}"/>']
+    pad = BUTTONS_DEFAULT.split(",")
+    default = [d for n, d in zip(names, pad) if n != "-"]
+    return [f'  <buttons names="{esc(",".join(names))}" default="{",".join(default)}"/>']
 
 
 # sets kept out of the main list: a known game-breaking fault (README, Status)
