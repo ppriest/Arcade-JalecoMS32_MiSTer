@@ -46,6 +46,10 @@ module ms32_sprite_fb #(
 	input  logic        line_start,
 	input  logic [11:0] hcnt,
 	input  logic [11:0] vcnt_next2,
+	// Flip Screen: line vdisplay-1-y is fetched for line y, and read from its far end
+	input  logic        flip,
+	input  logic [11:0] hdisplay,
+	input  logic [11:0] vdisplay,
 	input  logic        fetch_line_active,
 
 	// from ms32_sprite
@@ -285,7 +289,7 @@ module ms32_sprite_fb #(
 				rd_overrun_ev <= line_busy;
 				rd_overrun    <= rd_overrun | line_busy;
 				lb_bank       <= ~lb_bank;
-				r_line        <= vcnt_next2[7:0];
+				r_line        <= flip ? (vdisplay[7:0] - 8'd1 - vcnt_next2[7:0]) : vcnt_next2[7:0];
 				r_word        <= 7'd0;
 				line_busy     <= fetch_line_active && (vcnt_next2 < 12'd224);
 				rstate        <= (fetch_line_active && (vcnt_next2 < 12'd224)) ? R_READ : R_IDLE;
@@ -325,14 +329,15 @@ module ms32_sprite_fb #(
 	// 2 banks x 128 words x 64 bits, read as 16-bit pixels: word hcnt[8:2],
 	// lane hcnt[1:0]
 	logic [63:0] lb_q;
+	wire  [8:0]  rd_x = flip ? (hdisplay[8:0] - 9'd1 - hcnt[8:0]) : hcnt[8:0];
 	dpram #(.ADDR_WIDTH(8), .DATA_WIDTH(64)) u_lb (
 		.clk(clk),
 		.a_addr({lb_bank, lb_word}), .a_wel(lb_we), .a_weh(lb_we), .a_wdata(lb_data), .a_rdata(),
-		.b_addr({~lb_bank, hcnt[8:2]}), .b_re(1'b1), .b_rdata(lb_q)
+		.b_addr({~lb_bank, rd_x[8:2]}), .b_re(1'b1), .b_rdata(lb_q)
 	);
 	// hcnt[1:0] one cycle late to match the read
 	logic [1:0] lane;
-	always_ff @(posedge clk) lane <= hcnt[1:0];
+	always_ff @(posedge clk) lane <= rd_x[1:0];
 	assign pix = lb_q[16 * lane +: 16];
 
 	// ---------------------------------------------------------- statistics

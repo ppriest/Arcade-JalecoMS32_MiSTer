@@ -12,7 +12,7 @@
   <rotation>vertical (ccw)</rotation>
   <buttons names="Shot,Bomb,-,-,-,Start,Coin,Pause,Service,Test" default="A,B,Start,Select,L"/>
   <switches default="FF,FF,7F,FF" base="0">
-    <!-- not implemented. <dip name="Flip Screen" bits="0" ids="On,Off"/> -->
+    <dip name="Flip Screen" bits="0" ids="On,Off"/>
     <dip name="Demo Sounds" bits="1" ids="Off,On"/>
     <dip name="Lives" bits="4,5" ids="1,4,5,3"/>
     <dip name="Difficulty" bits="6,7" ids="Easy,Hard,Hardest,Normal"/>

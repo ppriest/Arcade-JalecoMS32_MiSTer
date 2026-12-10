@@ -54,6 +54,10 @@ module ms32_tilemap #(
 	input  logic [15:0] scrollx,
 	input  logic [15:0] scrolly,
 	input  logic        bgmode,       // BG only: 1 = 256x16 map
+	// Flip Screen (sysctrl control bit 1): the line's map row is scrolly - y
+	// rather than y + scrolly, and the line buffer is read from its far end.
+	// scrollx is then the map x of the buffer's first dot (the screen's last).
+	input  logic        flip,
 
 	// VRAM read port: u16 index, one-cycle synchronous read (dpram port B)
 	output logic [12:0] vram_addr,
@@ -126,7 +130,7 @@ module ms32_tilemap #(
 				rom_req_r     <= 1'b0;
 				bgmode_l      <= bgmode;
 				sx            <= scrollx;                         // tile 0 at screen x = -(scrollx mod T)
-				sy            <= scrolly + {4'd0, vcnt_next2};
+				sy            <= flip ? (scrolly - {4'd0, vcnt_next2}) : (scrolly + {4'd0, vcnt_next2});
 				tiles_left    <= 6'(NTILES);
 				line_busy     <= fetch_line_active;
 				state         <= fetch_line_active ? S_VR0 : S_IDLE;
@@ -189,6 +193,7 @@ module ms32_tilemap #(
 	// ---------------------------------------------------------- line buffer
 	// 2 banks x 512 x 12 bits: {colour, pen}
 	logic [11:0] rd_q;
+	wire  [8:0]  rd_x = flip ? (hdisplay[8:0] - 9'd1 - hcnt[8:0]) : hcnt[8:0];
 	dpram #(.ADDR_WIDTH(10), .DATA_WIDTH(12)) u_buf (
 		.clk(clk),
 		.a_addr({fetch_bank, wr_x[8:0]}),
@@ -196,7 +201,7 @@ module ms32_tilemap #(
 		.a_weh(wr_en),
 		.a_wdata({tcol, wr_pen}),
 		.a_rdata(),
-		.b_addr({~fetch_bank, hcnt[8:0]}),
+		.b_addr({~fetch_bank, rd_x}),
 		.b_re(1'b1), .b_rdata(rd_q)
 	);
 
