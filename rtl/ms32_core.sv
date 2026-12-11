@@ -99,6 +99,7 @@ module ms32_core (
 	logic        vreg_we;
 	logic [11:0] vreg_off;
 	logic [15:0] vreg_data;
+	logic        flip_screen;
 	logic        field_ev;
 	logic [15:0] vram_wdata;
 	logic [12:0] txram_addr, bgram_addr, priram_addr;
@@ -132,7 +133,7 @@ module ms32_core (
 		.dbg_road_over(dbg_road_over), .dbg_road_vw(dbg_road_vw), .dbg_road_lw(dbg_road_lw),
 		.dbg_fpu_max(dbg_fpu_max), .dbg_fpu_runs(dbg_fpu_runs),
 		.nv_addr(nv_addr), .nv_rdata(nv_rdata), .nv_written(nv_written),
-		.vreg_we(vreg_we), .vreg_off(vreg_off), .vreg_data(vreg_data),
+		.vreg_we(vreg_we), .vreg_off(vreg_off), .vreg_data(vreg_data), .flip_screen(flip_screen),
 		.vblank_ev(vblank_ev), .field_ev(field_ev),
 		.snd_cmd_we(snd_cmd_we), .snd_cmd_data(snd_cmd_data),
 		.snd_tomain_we(snd_tomain_we), .snd_tomain_data(snd_tomain_data),
@@ -180,6 +181,7 @@ module ms32_core (
 		.ce_pix(ce_pix), .hblank(hblank), .vblank(vblank), .hsync(hsync), .vsync(vsync), .r(r), .g(g), .b(b),
 		.vblank_ev(vblank_ev), .field_ev(field_ev), .timer_enable(),
 		.dis_tx(dis_tx), .dis_bg(dis_bg), .dis_roz(dis_roz), .dis_spr(dis_spr), .dis_road(dis_road),
+		.flip_screen(flip_screen),
 		.tx_overrun(tx_overrun), .bg_overrun(bg_overrun), .roz_overrun(roz_overrun), .road_overrun(road_overrun), .dbg_road_lines(dbg_road_lines), .dbg_road_pens(dbg_road_pens),
 		.dbg_mem_en(dbg_mem_en && !dbg_mem_reg[3]), .dbg_mem_reg(dbg_mem_reg[2:0]), .dbg_mem_addr(dbg_mem_addr), .dbg_mem_data(dbg_vid_data),
 		.spr_overrun(spr_overrun),

@@ -93,6 +93,8 @@ module ms32_video (
 
 	// OSD
 	input  logic        dis_tx, dis_bg, dis_roz, dis_spr, dis_road,
+	// sysctrl control bit 1, the games' Flip Screen (ms32_cpu_sys keeps it)
+	input  logic        flip_screen,
 
 	// debug
 	output logic        tx_overrun, bg_overrun, roz_overrun, spr_overrun, fb_overrun, bad_primask,
@@ -151,6 +153,7 @@ module ms32_video (
 	// ------------------------------------------------------------------ CRTC
 	logic [11:0] hcnt, vcnt, vcnt_next, vcnt_next2, hdisplay, vdisplay;
 	logic        h_active, v_active, line_start;
+	wire         flip = flip_screen;
 `ifdef F1SUPERB
 	localparam bit FIELD_LAST_ACTIVE = 1'b1;   // ms32_crtc: MAME's set_field_irq_last_active_line
 `else
@@ -227,10 +230,25 @@ module ms32_video (
 	logic [3:0] tx_col, bg_col, roz_col;
 	logic       tx_op, bg_op, roz_op;
 
+	// Flip Screen. With the flip bit set the games leave scroll[0] and [3]
+	// alone and write the screen origin to scroll[1] and [4] instead: desertwr
+	// keeps [1] = 0xFF57 and [4] = 0xDF (223) in both modes, gametngk moves
+	// its Y from [3] to [4] when flipped. So [1]/[4] are taken as the flipped
+	// origin: map x = [1] + [2] - const - x, map y = [4] + [5] - y, the const
+	// mirroring the unflipped one (desertwr's TX then lines up exactly).
+	// The ROZ layer is NOT flipped: desertwr flips it itself (start 0x140,0xE0,
+	// increments -1.0). Sprites are flipped where the frame buffer is read
+	// (the games write the same sprite list either way).
+	wire [15:0] hlast = {4'd0, hdisplay} - 16'd1;
+	wire [15:0] tx_sx = flip ? (tx_scroll[1] + tx_scroll[2] - 16'h18 - hlast) : (tx_scroll[0] + tx_scroll[2] + 16'h18);
+	wire [15:0] tx_sy = flip ? (tx_scroll[4] + tx_scroll[5]) : (tx_scroll[3] + tx_scroll[5]);
+	wire [15:0] bg_sx = flip ? (bg_scroll[1] + bg_scroll[2] - 16'h10 - hlast) : (bg_scroll[0] + bg_scroll[2] + 16'h10);
+	wire [15:0] bg_sy = flip ? (bg_scroll[4] + bg_scroll[5]) : (bg_scroll[3] + bg_scroll[5]);
+
 	ms32_tilemap #(.TILE_16(1'b0)) u_tx (
 		.clk(clk), .reset(reset),
 		.line_start(line_start), .hcnt(hcnt), .vcnt_next2(vcnt_next2), .fetch_line_active(fetch_active), .hdisplay(hdisplay),
-		.scrollx(tx_scroll[0] + tx_scroll[2] + 16'h18), .scrolly(tx_scroll[3] + tx_scroll[5]), .bgmode(1'b0),
+		.scrollx(tx_sx), .scrolly(tx_sy), .bgmode(1'b0), .flip(flip),
 		.vram_addr(tx_va), .vram_data(tx_vd),
 		.rom_req(tx_rom_req), .rom_addr(tx_rom_addr), .rom_valid(tx_rom_valid), .rom_data(tx_rom_data),
 		.pen(tx_pen), .colour(tx_col), .opaque(tx_op), .fetch_overrun(tx_overrun), .overrun_ev()
@@ -238,7 +256,7 @@ module ms32_video (
 	ms32_tilemap #(.TILE_16(1'b1)) u_bg (
 		.clk(clk), .reset(reset),
 		.line_start(line_start), .hcnt(hcnt), .vcnt_next2(vcnt_next2), .fetch_line_active(fetch_active), .hdisplay(hdisplay),
-		.scrollx(bg_scroll[0] + bg_scroll[2] + 16'h10), .scrolly(bg_scroll[3] + bg_scroll[5]), .bgmode(bgmode),
+		.scrollx(bg_sx), .scrolly(bg_sy), .bgmode(bgmode), .flip(flip),
 		.vram_addr(bg_va), .vram_data(bg_vd),
 		.rom_req(bg_rom_req), .rom_addr(bg_rom_addr), .rom_valid(bg_rom_valid), .rom_data(bg_rom_data),
 		.pen(bg_pen), .colour(bg_col), .opaque(bg_op), .fetch_overrun(bg_overrun), .overrun_ev()
@@ -403,6 +421,7 @@ module ms32_video (
 	ms32_sprite_fb #(.BASE(FB_BASE)) u_fb (
 		.clk(clk), .reset(reset),
 		.frame_start(vblank_ev), .line_start(line_start), .hcnt(hcnt), .vcnt_next2(vcnt_next2), .fetch_line_active(fetch_active),
+		.flip(flip), .hdisplay(hdisplay), .vdisplay(vdisplay),
 		.fb_we(fb_we), .fb_x(fb_x), .fb_y(fb_y), .fb_data(fb_data), .fb_ready(fb_ready), .flush(spr_done),
 		.pix(spr_pix),
 		.j_req(j_req), .j_we(j_we), .j_addr(j_addr), .j_din(j_din), .j_beat(j_beat), .j_dout(j_dout), .j_done(j_done),

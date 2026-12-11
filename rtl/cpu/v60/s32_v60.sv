@@ -2353,7 +2353,10 @@ else if (ce) begin
             set_zs(rotc_val, d2l);
             f_ov <= 0;
             wb_op2(rotc_val, d2l);
-            if (st == S_ROTC) st <= S_NEXT;  // wb_op2 may set S_WB_MEM
+            // wb_op2 sets S_WB_MEM for a memory op2; `st` here is still
+            // S_ROTC, so test the operand, not the state, or the write is
+            // left outstanding and the next data read takes its ack.
+            if (flag2) st <= S_NEXT;
         end
         else if (rotc_cnt > 0) begin
             logic [1:0] d2l;

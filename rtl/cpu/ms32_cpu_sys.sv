@@ -57,6 +57,8 @@ module ms32_cpu_sys #(
 	output logic        vreg_we,
 	output logic [11:0] vreg_off,
 	output logic [15:0] vreg_data,
+	// clk_sys: control (0xFCE00000) bit 1, the games' Flip Screen, as a level
+	output logic        flip_screen,
 
 	// clk_sys: CRTC events
 	input  logic        vblank_ev,
@@ -588,6 +590,19 @@ module ms32_cpu_sys #(
 		.fpu0_irq(fpu_irq0), .fpu1_irq(fpu_irq1),
 		.irq_n(irq_n), .irq_vector(irq_vector)
 	);
+
+	// Flip Screen: latched here on every write to control, as the register
+	// itself is, and crossed as a level. A game that writes control once
+	// (gametngk: twice in its first 175 frames) must not depend on that one
+	// write surviving the pulse mailbox below.
+	logic       flip_cpu;
+	logic [1:0] flip_sy;
+	always_ff @(posedge clk_cpu) begin
+		if (rst) flip_cpu <= 1'b0;
+		else if (wr && is_regs && a[11:0] == 12'h000 && m_be[0]) flip_cpu <= m_wdata[1];
+	end
+	always_ff @(posedge clk_sys) flip_sy <= {flip_sy[0], flip_cpu};
+	assign flip_screen = flip_sy[1];
 
 	logic [27:0] vreg_pay;
 	ms32_cdc_mailbox #(.W(28)) u_vreg (
